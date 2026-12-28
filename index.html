@@ -178,6 +178,7 @@
     <p>Collabs, feedback, or just penguin talk — one inbox, read by a human.</p>
     <a class="btn btn-red" href="mailto:hello@peastudio.qd.je">hello@peastudio.qd.je</a>
     <a class="btn btn-cream" href="https://github.com/pe-a-studio">github.com/pe-a-studio</a>
+    <button class="btn btn-cream" type="button" id="wechat" style="border:0;cursor:pointer;font-family:inherit" title="Click to copy">微信 WeChat: 18123662854</button>
   </section>
 
   <footer>© 2026 PE_A Studio · peastudio.qd.je</footer>
@@ -187,6 +188,9 @@
   let i=0;const m=document.getElementById('mascot'),b=document.getElementById('bubble');
   m.addEventListener('click',()=>{i=(i+1)%lines.length;b.textContent=lines[i];
     m.classList.remove('squash');void m.offsetWidth;m.classList.add('squash');});
+  const w=document.getElementById('wechat');
+  w.addEventListener('click',async()=>{try{await navigator.clipboard.writeText('18123662854');
+    w.textContent='微信 WeChat: 18123662854 ✓ 已复制';}catch(e){location.href='tel:18123662854';}});
 </script>
 </body>
 </html>
