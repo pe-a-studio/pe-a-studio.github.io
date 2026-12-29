@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Blind Type — the keys have no letters. See the word, type it from memory.">
+<meta name="description" content="Blind Type — the keys have no letters. Type words and full sentences from memory, no time limit, or sprint for 10 seconds.">
 <link rel="icon" href="data:,">
 <title>Blind Type</title>
 <style>
@@ -27,6 +27,7 @@
     --far: #e05b4b;
     --on-color: #fffdf7;
     --shadow: 0 16px 40px rgba(35, 32, 26, .12);
+    --ease: cubic-bezier(.22, 1, .36, 1);
   }
   body.dark {
     --bg: #1c1b18;
@@ -75,7 +76,13 @@
   }
 
   /* ---------- top bar ---------- */
-  .topbar { display: flex; align-items: center; gap: 10px; }
+  .topbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .segmented.modes { order: 4; flex: 1 1 100%; }
+  .segmented.modes button { flex: 1; }
+  #soundBtn { margin-left: auto; }
+  #sentenceLen { display: none; }
+  body[data-mode="sentence"] #sentenceLen { display: flex; }
+  body[data-mode="sentence"] #diffSeg { display: none; }
   .brand { font-size: 17px; font-weight: 650; letter-spacing: -.01em; margin-right: auto; }
   .brand span { color: var(--accent); }
   .segmented {
@@ -85,7 +92,7 @@
   .segmented button {
     border: none; background: transparent; color: var(--muted);
     font-size: 13px; font-weight: 600; padding: 7px 13px; border-radius: 999px;
-    transition: background .18s ease, color .18s ease; white-space: nowrap;
+    transition: background .22s var(--ease), color .22s var(--ease); white-space: nowrap;
   }
   .segmented button.on { background: var(--ink); color: var(--bg); }
   .segmented.small button { font-size: 12px; padding: 5px 10px; }
@@ -137,7 +144,7 @@
   .combo.hot .flame { display: block; }
 
   .timebar { height: 3px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 0 4px; }
-  .timebar i { display: block; height: 100%; width: 100%; background: var(--accent); border-radius: 99px; }
+  .timebar i { display: block; height: 100%; width: 100%; background: var(--accent); border-radius: 99px; transition: width .18s var(--ease); }
   .timebar.low i { background: var(--far); }
   .timebar.hidden { visibility: hidden; }
 
@@ -149,7 +156,7 @@
   }
   .theme {
     font-size: 12px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
-    color: var(--faint);
+    color: var(--faint); background: var(--bg); padding: 2px 10px; position: relative; z-index: 1;
   }
   .word-wrap { position: relative; display: inline-block; padding-bottom: 10px; }
   .word {
@@ -157,7 +164,10 @@
     font-size: clamp(44px, 11vw, 72px); font-weight: 600; letter-spacing: .04em; line-height: 1.1;
     display: flex; justify-content: center;
   }
-  .word.enter { animation: wordIn .3s ease; }
+  .word.enter { animation: wordIn .34s var(--ease); }
+  .word.sentence { font-size: clamp(25px, 6.4vw, 38px); line-height: 1.45; flex-wrap: wrap; row-gap: 2px; max-width: 620px; }
+  .wgroup { display: inline-flex; white-space: nowrap; }
+  .word .ch.space { min-width: .34em; }
   @keyframes wordIn { from { opacity: 0; transform: translateY(10px); } }
   .word .ch { color: var(--faint); display: inline-block; transition: color .12s ease; }
   .word .ch.done { color: var(--accent); animation: chPop .22s ease; }
@@ -166,10 +176,10 @@
   .word.shake { animation: shake .3s ease; }
   @keyframes shake { 25% { transform: translateX(-5px); } 55% { transform: translateX(5px); } 80% { transform: translateX(-3px); } }
   .caret {
-    position: absolute; left: 0; bottom: 2px; height: 3px; width: 30px;
+    position: absolute; left: 0; top: 0; height: 3px; width: 30px;
     border-radius: 99px; background: var(--accent);
     transform: translateX(0);
-    transition: transform .13s ease, opacity .2s ease;
+    transition: transform .16s var(--ease), opacity .2s ease;
     animation: caretPulse 1.1s ease-in-out infinite;
     will-change: transform;
   }
@@ -243,6 +253,9 @@
   }
   .key.backspace svg { width: 24px; height: 24px; }
   .key.backspace:active, .key.backspace.pressed { box-shadow: 0 1px 0 var(--key-edge); }
+  .krow.space-row { display: none; }
+  body.sentence-mode .krow.space-row { display: flex; }
+  .key.space { flex: 1 1 0; max-width: 340px; height: clamp(46px, 7dvh, 56px); background: var(--key-special); color: var(--muted); font-size: 12.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
 
   /* ---------- under keyboard ---------- */
   .under { display: flex; align-items: center; gap: 16px; padding: 0 4px; font-size: 12.5px; color: var(--muted); }
@@ -285,7 +298,7 @@
     border-radius: 24px 24px 0 0;
     padding: 28px 28px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     text-align: center; box-shadow: var(--shadow);
-    animation: sheetUp .38s ease;
+    animation: sheetUp .42s var(--ease);
   }
   @media (min-width: 720px) {
     .result-mask { align-items: center; padding: 24px; }
@@ -342,11 +355,11 @@
     max-height: 168px; overflow-y: auto;
   }
   .review .row {
-    display: flex; align-items: baseline; gap: 10px; padding: 9px 0;
+    display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 9px 0;
     border-bottom: 1px solid var(--line); font-size: 14px;
   }
   .review .row:last-child { border-bottom: none; }
-  .review .w { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 600; font-size: 15px; }
+  .review .w { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 600; font-size: 15px; flex: 1 1 220px; line-height: 1.45; }
   .review .t { margin-left: auto; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .review .badge {
     font-size: 10.5px; font-weight: 700; color: var(--accent);
@@ -502,10 +515,12 @@
 <main class="app">
   <div class="topbar">
     <div class="brand">Blind<span>Type</span></div>
-    <div class="segmented" role="tablist" aria-label="Game mode">
+    <div class="segmented modes" role="tablist" aria-label="Game mode">
       <button id="modeChallenge" class="on" role="tab" aria-selected="true">Challenge</button>
       <button id="modeDaily" role="tab" aria-selected="false">Daily</button>
       <button id="modePractice" role="tab" aria-selected="false">Practice</button>
+      <button id="modeSentence" role="tab" aria-selected="false">Sentence</button>
+      <button id="modeSprint" role="tab" aria-selected="false" title="10 Seconds Sprint">Sprint</button>
     </div>
     <button class="icon-btn" id="soundBtn" aria-label="Mute sound" title="Sound on/off">
       <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
@@ -518,11 +533,16 @@
   </div>
 
   <div class="subbar">
-    <div class="segmented small" role="tablist" aria-label="Difficulty">
+    <div class="segmented small" id="diffSeg" role="tablist" aria-label="Difficulty">
       <button data-diff="easy" role="tab" aria-selected="false">Easy</button>
       <button data-diff="normal" class="on" role="tab" aria-selected="true">Normal</button>
       <button data-diff="hard" role="tab" aria-selected="false">Hard</button>
       <button data-diff="expert" role="tab" aria-selected="false">Expert</button>
+    </div>
+    <div class="segmented small" id="sentenceLen" role="tablist" aria-label="Sentence length">
+      <button data-slen="short" role="tab" aria-selected="false">Short</button>
+      <button data-slen="medium" class="on" role="tab" aria-selected="true">Medium</button>
+      <button data-slen="long" role="tab" aria-selected="false">Long</button>
     </div>
     <label class="sudden" id="suddenWrap"><input type="checkbox" id="suddenToggle">Sudden death</label>
     <div class="best-label" id="bestLabel"></div>
@@ -666,15 +686,15 @@
       </div>
       <div>
         <div class="big-score" id="rScore">0</div>
-        <div class="big-score-label">Points</div>
+        <div class="big-score-label" id="bigScoreLabel">Points</div>
       </div>
     </div>
     <div class="best-line" id="bestLine"></div>
     <div class="rstats">
-      <div class="rstat"><b id="rWpm">0</b><span>WPM</span></div>
-      <div class="rstat"><b id="rAcc">0%</b><span>Accuracy</span></div>
-      <div class="rstat"><b id="rCons">—</b><span>Consistency</span></div>
-      <div class="rstat"><b id="rCombo">0</b><span>Best combo</span></div>
+      <div class="rstat"><b id="rWpm">0</b><span id="rL1">WPM</span></div>
+      <div class="rstat"><b id="rAcc">0%</b><span id="rL2">Accuracy</span></div>
+      <div class="rstat"><b id="rCons">—</b><span id="rL3">Consistency</span></div>
+      <div class="rstat"><b id="rCombo">0</b><span id="rL4">Best combo</span></div>
     </div>
     <div class="formula" id="formulaLine"></div>
     <div class="chart-block" id="speedBlock">
@@ -713,6 +733,49 @@ var ALL_WORDS = [];
 Object.keys(BANK).forEach(function(theme){
   BANK[theme].forEach(function(w){ ALL_WORDS.push({ word: w, theme: theme }); });
 });
+
+/* ================= Sentences (letters + spaces only, blind-keyboard friendly) ================= */
+var SENTENCES = {
+  short: [
+    "Curious penguins explore frozen islands together",
+    "The magnificent lighthouse guides ships through darkness",
+    "Fresh strawberries make ordinary breakfasts feel extraordinary",
+    "Brave explorers discovered mysterious caves beneath mountains",
+    "Gentle ocean waves whisper secrets to sandy beaches",
+    "Creative musicians compose beautiful melodies during quiet evenings",
+    "The curious kitten chased butterflies across sunny gardens",
+    "Ancient libraries preserve knowledge for future generations"
+  ],
+  medium: [
+    "The adventurous traveler crossed magnificent mountains and discovered hidden villages beside crystal rivers",
+    "Learning difficult vocabulary becomes easier when curious students practice consistently every single morning",
+    "The extraordinary photographer captured golden sunlight streaming through ancient forest trees at dawn",
+    "Successful inventors transform imaginative ideas into practical solutions through patience experimentation and determination",
+    "During winter evenings the family gathered around the fireplace sharing stories about unforgettable journeys",
+    "The talented architect designed a remarkable museum where sunlight dances across spacious marble halls",
+    "Wild dolphins leap gracefully above sparkling waves while seagulls circle overhead searching for breakfast",
+    "Practicing touch typing daily gradually builds remarkable speed accuracy and confidence without looking down"
+  ],
+  long: [
+    "When the curious scientist finally opened the mysterious laboratory notebook she discovered brilliant observations that completely transformed her understanding of the universe",
+    "The magnificent ancient castle standing proudly above the misty valley had witnessed centuries of celebrations battles friendships and extraordinary historical transformations",
+    "Although learning a complicated musical instrument initially feels overwhelming patient practice and encouraging teachers eventually turn awkward movements into beautiful confident performances",
+    "Travelers who wander through vibrant markets in unfamiliar cities often discover delicious flavors colorful traditions and generous strangers who become unforgettable friends",
+    "The determined young athlete trained before sunrise every morning because she believed consistent effort would eventually carry her toward the championship she imagined",
+    "Beneath the quiet surface of the frozen lake an entire hidden world of fish plants and mysterious currents continues moving throughout the winter",
+    "Great storytellers understand that memorable characters surprising choices and honest emotions matter far more than complicated vocabulary or dramatic unexpected plot twists",
+    "As technology continues transforming how people communicate learn and create opportunities the ability to type confidently without looking becomes increasingly valuable everywhere"
+  ]
+};
+var sentenceLen = "medium";
+var lastSentence = "";
+function pickSentence(){
+  var pool = SENTENCES[sentenceLen].filter(function(t){ return t !== lastSentence; });
+  var text = pool[Math.floor(Math.random() * pool.length)];
+  lastSentence = text;
+  var label = sentenceLen.charAt(0).toUpperCase() + sentenceLen.slice(1);
+  return { word: text, theme: "Sentence \u00b7 " + label + " \u00b7 no time limit", sentence: true };
+}
 
 /* ================= Difficulty ================= */
 var DIFFS = {
@@ -781,12 +844,24 @@ function buildKeyboard(){
     }
     els.keyboard.appendChild(rowEl);
   });
+  var spaceRow = document.createElement("div");
+  spaceRow.className = "krow space-row";
+  var spaceKey = document.createElement("button");
+  spaceKey.className = "key space";
+  spaceKey.type = "button";
+  spaceKey.textContent = "Space";
+  spaceKey.setAttribute("aria-label", "Space bar");
+  spaceKey.addEventListener("pointerdown", function(e){ e.preventDefault(); press(" "); });
+  spaceRow.appendChild(spaceKey);
+  els.keyboard.appendChild(spaceRow);
+  keyEls[" "] = spaceKey;
   /* Fat-finger guard: taps landing in the gaps snap to the nearest key. */
   els.keyboard.addEventListener("pointerdown", function(e){
     if (e.target.closest(".key")) return;
     var best = null, bestDist = Infinity;
     Object.keys(keyEls).forEach(function(k){
       var r = keyEls[k].getBoundingClientRect();
+      if (!r.width) return;
       var dx = e.clientX - (r.left + r.width / 2);
       var dy = e.clientY - (r.top + r.height / 2);
       var d = dx * dx + dy * dy;
@@ -814,10 +889,36 @@ var store = {
 var bests = store.get("blindtype.best.v1", {});
 var runHistory = store.get("blindtype.history.v1", []);
 var weakLetters = store.get("blindtype.weak.v1", {});
+var sentenceBests = store.get("blindtype.sentenceBest.v1", {});
 function bestKey(){ return mode + "-" + difficulty; }
+function formatTime(secs){
+  if (secs >= 60) {
+    var m = Math.floor(secs / 60), r = secs - m * 60;
+    return m + ":" + (r < 10 ? "0" : "") + r.toFixed(1);
+  }
+  return secs.toFixed(1) + "s";
+}
 function updateBestLabel(){
+  if (mode === "sentence") {
+    var bt = sentenceBests[sentenceLen];
+    els.bestLabel.innerHTML = bt ? "Best <b>" + formatTime(bt) + "</b>" : "No time limit";
+    return;
+  }
   var best = bests[bestKey()];
   els.bestLabel.innerHTML = best ? "Best <b>" + best.toLocaleString("en-US") + "</b>" : "";
+}
+/* NumberFlow-style rolling digits for the result sheet. */
+function rollNumber(el, to, format){
+  format = format || function(v){ return String(Math.round(v)); };
+  if (reducedMotion || !isFinite(to)) { el.textContent = format(to); return; }
+  var start = performance.now(), dur = 750;
+  function frame(now){
+    var t = Math.min(1, (now - start) / dur);
+    var eased = 1 - Math.pow(1 - t, 4);
+    el.textContent = format(to * eased);
+    if (t < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 }
 function recordLetter(letter, hit){
   var rec = weakLetters[letter] || { hit: 0, miss: 0 };
@@ -953,13 +1054,25 @@ function pinguReset(){
 }
 
 /* ================= Game state ================= */
-var mode = "challenge";       // challenge | daily | practice
+var mode = "challenge";       // challenge | daily | practice | sentence | sprint
 var difficulty = "normal";    // easy | normal | hard | expert
 var S = null;
 var recentWords = [];
 
-function isTimed(){ return S && S.kind === "challenge"; }
-function isFixed(){ return S && S.kind !== "challenge"; } // daily / practice / retry: fixed word count
+function isTimed(){ return S && (S.kind === "challenge" || S.kind === "sprint"); }
+function isFixed(){ return S && (S.kind === "daily" || S.kind === "practice" || S.kind === "retry"); }
+function timeLimit(){ return S && S.kind === "sprint" ? 10 : DIFFS[difficulty].time; }
+function currentIsSentence(){ return !!(S && S.current && S.current.word.indexOf(" ") > -1); }
+function completionNow(){
+  if (!currentIsSentence()) return 1;
+  return S.current.word.length ? S.pos / S.current.word.length : 0;
+}
+function updateCompletionBar(){
+  if (S.kind === "sentence" || currentIsSentence()) {
+    els.timebar.classList.remove("hidden", "low");
+    els.timeFill.style.width = (completionNow() * 100) + "%";
+  }
+}
 
 function lengthRange(done){
   var base;
@@ -1039,7 +1152,7 @@ function newRound(queue){
   var kind = queue ? "retry" : mode;
   S = {
     kind: kind,
-    queue: queue || (kind === "daily" ? dailyWords() : null),
+    queue: queue || (kind === "daily" ? dailyWords() : kind === "sentence" ? [pickSentence()] : null),
     current: null, pos: 0, score: 0, combo: 0, maxCombo: 0,
     hits: 0, near: 0, far: 0, results: [],
     locked: false, finished: false, started: false,
@@ -1053,14 +1166,20 @@ function newRound(queue){
   pinguReset();
   els.resultMask.classList.remove("open");
   setTip("");
+  $("skipBtn").textContent = kind === "sentence" ? "End here \u2192" : "Skip word \u2192";
   if (isTimed()) {
-    els.clock.textContent = DIFFS[difficulty].time.toFixed(1);
+    els.clock.textContent = timeLimit().toFixed(1);
     els.timebar.classList.remove("hidden", "low");
     els.timeFill.style.width = "100%";
     els.timeStat.classList.remove("low");
   } else {
     els.clock.textContent = "0.0";
-    els.timebar.classList.add("hidden");
+    if (kind === "sentence") {
+      els.timebar.classList.remove("hidden", "low");
+      els.timeFill.style.width = "0%";
+    } else {
+      els.timebar.classList.add("hidden");
+    }
     els.timeStat.classList.remove("low");
   }
   buildDots();
@@ -1069,7 +1188,7 @@ function newRound(queue){
 }
 
 function totalWords(){
-  if (S.kind === "retry" || S.kind === "daily") return S.queue.length;
+  if (S.queue) return S.queue.length;
   return FIXED_WORDS;
 }
 function buildDots(){
@@ -1103,13 +1222,35 @@ function nextWord(){
   S.pos = 0; S.wordPoints = 0; S.wordMisses = 0; S.pointStack = [];
   S.wordStart = performance.now();
   els.themeLabel.textContent = S.current.theme;
-  els.word.setAttribute("aria-label", "Type the word " + S.current.word);
+  var isSent = currentIsSentence();
+  document.body.classList.toggle("sentence-mode", isSent);
+  document.body.classList.toggle("diff-easy",
+    isSent ? sentenceLen === "short" : difficulty === "easy");
+  els.word.className = "word" + (isSent ? " sentence" : "");
+  els.word.setAttribute("aria-label", "Type: " + S.current.word);
   els.word.innerHTML = "";
-  S.current.word.split("").forEach(function(ch, i){
-    var s = document.createElement("span");
-    s.className = "ch" + (i === 0 ? " current" : "");
-    s.textContent = ch;
-    els.word.appendChild(s);
+  S.charEls = [];
+  var idx = 0;
+  S.current.word.split(" ").forEach(function(part, wi, parts){
+    var group = document.createElement("span");
+    group.className = "wgroup";
+    part.split("").forEach(function(ch){
+      var s = document.createElement("span");
+      s.className = "ch" + (idx === 0 ? " current" : "");
+      s.textContent = ch;
+      group.appendChild(s);
+      S.charEls.push(s);
+      idx++;
+    });
+    els.word.appendChild(group);
+    if (wi < parts.length - 1) {
+      var sp = document.createElement("span");
+      sp.className = "ch space";
+      sp.textContent = "\u00a0";
+      els.word.appendChild(sp);
+      S.charEls.push(sp);
+      idx++;
+    }
   });
   els.word.classList.remove("enter"); void els.word.offsetWidth; els.word.classList.add("enter");
   els.caret.classList.remove("hide");
@@ -1118,11 +1259,12 @@ function nextWord(){
   updateDots();
 }
 function positionCaret(){
-  if (!S || !els.word.children.length) return;
-  var idx = Math.min(S.pos, els.word.children.length - 1);
-  var ch = els.word.children[idx];
-  els.caret.style.width = ch.offsetWidth + "px";
-  els.caret.style.transform = "translateX(" + ch.offsetLeft + "px)";
+  if (!S || !S.charEls || !S.charEls.length) return;
+  var idx = Math.min(S.pos, S.charEls.length - 1);
+  var ch = S.charEls[idx];
+  els.caret.style.width = Math.max(ch.offsetWidth, 12) + "px";
+  els.caret.style.transform = "translate(" + ch.offsetLeft + "px," +
+    (ch.offsetTop + ch.offsetHeight + 3) + "px)";
 }
 window.addEventListener("resize", positionCaret);
 
@@ -1134,6 +1276,12 @@ function updateProgress(){
     els.progress.textContent = dailyLabel() + " · Word " + Math.min(S.results.length + 1, FIXED_WORDS) + " of " + FIXED_WORDS;
   } else if (S.kind === "retry") {
     els.progress.textContent = "Retry · Word " + Math.min(S.results.length + 1, totalWords()) + " of " + totalWords();
+  } else if (S.kind === "sentence" || currentIsSentence()) {
+    var total = S.current ? S.current.word.length : 0;
+    els.progress.textContent = "Completion " + Math.round(completionNow() * 100) +
+      "% \u00b7 " + S.pos + " of " + total + " keys";
+  } else if (S.kind === "sprint") {
+    els.progress.textContent = "10 seconds \u00b7 Words " + done;
   } else {
     els.progress.textContent = "Words " + done;
   }
@@ -1200,7 +1348,7 @@ function press(letter){
   var word = S.current.word.toUpperCase();
   var expected = word[S.pos];
   if (letter === expected) {
-    recordLetter(expected, true);
+    if (expected !== " ") recordLetter(expected, true);
     S.hits++; S.combo++;
     S.maxCombo = Math.max(S.maxCombo, S.combo);
     var pts = 10 + Math.min(10, Math.floor(S.combo / 5) * 5);
@@ -1209,17 +1357,19 @@ function press(letter){
     addScore(pts);
     flashKey(letter, "hit", 320);
     soundHit(S.combo);
-    var chs = els.word.children;
-    chs[S.pos].className = "ch done";
+    var chs = S.charEls;
+    chs[S.pos].className = "ch done" + (expected === " " ? " space" : "");
     S.pos++;
     if (S.pos < word.length) {
-      chs[S.pos].className = "ch current";
+      chs[S.pos].className = "ch current" + (word[S.pos] === " " ? " space" : "");
       positionCaret();
     } else {
       els.caret.classList.add("hide");
     }
     updateCombo();
     updateAccuracy();
+    updateCompletionBar();
+    if (currentIsSentence()) updateProgress();
     if (!(S.combo > 0 && S.combo % 10 === 0)) pinguReact("nod");
     if (S.combo >= 3) {
       els.combo.classList.remove("bump"); void els.combo.offsetWidth; els.combo.classList.add("bump");
@@ -1232,14 +1382,20 @@ function press(letter){
     }
     if (S.pos >= word.length) completeWord();
   } else {
-    recordLetter(expected, false);
+    if (expected !== " ") recordLetter(expected, false);
     S.combo = 0;
     updateCombo();
     pinguReact("oops");
     pinguSetMood("oops", 800);
     S.wordMisses++;
     els.word.classList.remove("shake"); void els.word.offsetWidth; els.word.classList.add("shake");
-    if (isAdjacent(letter, expected)) {
+    if (expected === " ") {
+      S.near++;
+      flashKey(letter, "near", 380);
+      soundNear();
+      vibrate(35);
+      setTip("That one is a space \u2014 tap the wide bar below.", "warn");
+    } else if (isAdjacent(letter, expected)) {
       S.near++;
       flashKey(letter, "near", 380);
       soundNear();
@@ -1253,7 +1409,9 @@ function press(letter){
       setTip("Way off. Picture the keyboard — where does that letter live?", "bad");
     }
     /* Easy / Normal: the correct key glows for a beat. Hard and up: no help. */
-    if (DIFFS[difficulty].reveal && mode !== "practice") {
+    var revealOn = currentIsSentence() ? sentenceLen === "short"
+      : (DIFFS[difficulty].reveal && mode !== "practice");
+    if (revealOn) {
       setTimeout(function(){ flashKey(expected, "reveal", 480); }, 130);
     }
     updateAccuracy();
@@ -1279,7 +1437,7 @@ function completeWord(){
   if (bonus > 0) addScore(bonus);
   S.results.push({
     word: S.current.word, secs: secs, misses: S.wordMisses,
-    skipped: false, perfect: perfect
+    skipped: false, perfect: perfect, completion: 1
   });
   soundWord(perfect);
   vibrate(18);
@@ -1298,6 +1456,16 @@ function skipWord(){
   ensureStarted();
   S.locked = true;
   S.combo = 0; updateCombo();
+  if (currentIsSentence()) {
+    S.results.push({
+      word: S.current.word, secs: (performance.now() - S.wordStart) / 1000,
+      misses: S.wordMisses, skipped: false, perfect: false,
+      completion: completionNow(), ended: true
+    });
+    tone(330, 0.15, "sine", 0.07);
+    setTimeout(finishRound, 450);
+    return;
+  }
   S.results.push({
     word: S.current.word, secs: (performance.now() - S.wordStart) / 1000,
     misses: S.wordMisses, skipped: true, perfect: false
@@ -1313,6 +1481,7 @@ function skipWord(){
 function advance(){
   S.locked = false;
   if (S.finished) return;
+  if (S.kind === "sentence") { finishRound(); return; }
   if (isFixed() && S.results.length >= totalWords()) { finishRound(); return; }
   if (isTimed() && timeLeft() <= 0) { finishRound(); return; }
   setTip("");
@@ -1331,18 +1500,22 @@ function backspace(){
   addScore(-pts);
   S.combo = Math.max(0, S.combo - 1);
   updateCombo();
-  var chs = els.word.children;
+  var chs = S.charEls;
+  var full = S.current.word.toUpperCase();
   for (var i = 0; i < chs.length; i++) {
-    chs[i].className = "ch" + (i < S.pos ? " done" : i === S.pos ? " current" : "");
+    chs[i].className = "ch" + (full[i] === " " ? " space" : "") +
+      (i < S.pos ? " done" : i === S.pos ? " current" : "");
   }
+  updateCompletionBar();
+  if (currentIsSentence()) updateProgress();
   els.caret.classList.remove("hide");
   positionCaret();
   tone(392, 0.09, "sine", 0.06);
 }
 
 function timeLeft(){
-  if (!S.started) return DIFFS[difficulty].time;
-  return DIFFS[difficulty].time - (performance.now() - S.startTime) / 1000;
+  if (!S.started) return timeLimit();
+  return timeLimit() - (performance.now() - S.startTime) / 1000;
 }
 
 /* ================= Scoring & grade =================
@@ -1368,9 +1541,17 @@ function computeStats(){
     consistency = Math.max(0, Math.min(1, 1 - cv));
   }
   var consFactor = consistency === null ? 0.85 : (0.7 + 0.3 * consistency);
-  var gradeScore = wpm * acc * acc * consFactor;
-  var grade = gradeScore >= 32 ? "S" : gradeScore >= 24 ? "A" : gradeScore >= 16 ? "B" : gradeScore >= 9 ? "C" : "D";
-  return { acc: acc, words: words, wpm: wpm, speeds: speeds, consistency: consistency, gradeScore: gradeScore, grade: grade };
+  var sentResult = S.results.filter(function(r){ return r.word.indexOf(" ") > -1; })[0];
+  var completion = sentResult ? (sentResult.completion == null ? 1 : sentResult.completion) : 1;
+  var sentenceWords = sentResult ? sentResult.word.split(" ").length : 0;
+  var gradeScore = wpm * acc * acc * consFactor * (sentResult ? completion : 1);
+  var th = S.kind === "sprint" ? [22, 15, 10, 6]
+    : sentResult ? [24, 17, 11, 6] : [32, 24, 16, 9];
+  var grade = gradeScore >= th[0] ? "S" : gradeScore >= th[1] ? "A" :
+    gradeScore >= th[2] ? "B" : gradeScore >= th[3] ? "C" : "D";
+  return { acc: acc, words: words, wpm: wpm, speeds: speeds, consistency: consistency,
+    gradeScore: gradeScore, grade: grade, completion: completion,
+    sentenceWords: sentenceWords, thresholds: th };
 }
 function ratingTitle(stats){
   if (S.kind === "practice") {
@@ -1379,6 +1560,18 @@ function ratingTitle(stats){
     return { title: "Key Explorer", line: "Every key is a small adventure. Keep exploring." };
   }
   if (S.kind === "retry") return { title: "Weak Spots Cleared", line: "Those words will feel easier next time they show up." };
+  if (S.kind === "sentence") {
+    if (stats.completion >= 1 && stats.acc >= 0.92) return { title: "Sentence Finisher", line: "A whole sentence, blind, start to finish." };
+    if (stats.completion >= 1) return { title: "Sentence Finisher", line: "You made it to the last key. Accuracy is next." };
+    if (stats.completion >= 0.6) return { title: "Almost There", line: "Most of the sentence is behind you. One more run?" };
+    return { title: "Key Explorer", line: "Short sentences warm up the map. Try Short first." };
+  }
+  if (S.kind === "sprint") {
+    if (stats.words >= 8) return { title: "Ten-Second Blur", line: "That many blind words in ten seconds is serious." };
+    if (stats.words >= 5) return { title: "Sprint Typist", line: "Fast fingers, no letters needed." };
+    if (stats.words >= 3) return { title: "Warming Up", line: "The home row is starting to feel like home." };
+    return { title: "Key Explorer", line: "Every key is a small adventure. Practice mode warms up the map." };
+  }
   if (stats.grade === "S") return { title: "Blindfold Pro", line: "No letters on the keys? You never needed them." };
   if (stats.grade === "A") return { title: "Touch Typist", line: "Your fingers are faster than your eyes." };
   if (stats.grade === "B") return { title: "Key Hunter", line: "You find the keys like you planted them there." };
@@ -1429,15 +1622,23 @@ function finishRound(){
   S.finished = true;
   S.locked = true;
   S.elapsed = S.started ? (performance.now() - S.startTime) / 1000 : 0;
-  if (isTimed()) S.elapsed = Math.min(S.elapsed, DIFFS[difficulty].time);
+  if (isTimed()) S.elapsed = Math.min(S.elapsed, timeLimit());
   var stats = computeStats();
   var r = ratingTitle(stats);
   S.finalTitle = r.title;
   S.finalStats = stats;
 
   /* Records + history (retry runs don't count) */
-  var isNewBest = false, prevBest = null;
-  if (S.kind !== "retry") {
+  var isNewBest = false, prevBest = null, prevSentenceBest = null;
+  if (S.kind === "sentence" && stats.completion >= 1) {
+    prevSentenceBest = sentenceBests[sentenceLen] || null;
+    if (prevSentenceBest === null || S.elapsed < prevSentenceBest) {
+      isNewBest = prevSentenceBest !== null && S.elapsed < prevSentenceBest;
+      sentenceBests[sentenceLen] = S.elapsed;
+      store.set("blindtype.sentenceBest.v1", sentenceBests);
+    }
+  }
+  if (S.kind !== "retry" && S.kind !== "sentence") {
     prevBest = bests[bestKey()] || null;
     if (prevBest === null || S.score > prevBest) {
       isNewBest = prevBest !== null && S.score > prevBest;
@@ -1458,15 +1659,25 @@ function finishRound(){
   var kindLabel = S.kind === "daily" ? dailyLabel() :
     S.kind === "practice" ? "Practice" :
     S.kind === "retry" ? "Retry missed" :
+    S.kind === "sentence" ? "Sentence \u00b7 " + sentenceLen.charAt(0).toUpperCase() + sentenceLen.slice(1) :
+    S.kind === "sprint" ? "10 Seconds Sprint" :
     DIFFS[difficulty].label + " Challenge";
-  $("resultKicker").textContent = kindLabel + " · your rank";
+  $("resultKicker").textContent = kindLabel + " \u00b7 your rank";
   $("titleText").textContent = r.title;
   $("practiceTag").className = "practice-tag" + (S.kind === "practice" ? " on" : "");
   $("resultSub").textContent = r.line;
   var gradeEl = $("gradeText");
   gradeEl.textContent = stats.grade;
   gradeEl.classList.remove("pop-in"); void gradeEl.offsetWidth; gradeEl.classList.add("pop-in");
-  $("rScore").textContent = S.score.toLocaleString("en-US");
+  if (S.kind === "sentence") {
+    $("bigScoreLabel").textContent = "Completion";
+    rollNumber($("rScore"), Math.round(stats.completion * 100),
+      function(v){ return Math.round(v) + "%"; });
+  } else {
+    $("bigScoreLabel").textContent = "Points";
+    rollNumber($("rScore"), S.score,
+      function(v){ return Math.round(v).toLocaleString("en-US"); });
+  }
   var resultPingu = $("resultPingu");
   var pinguMood = isNewBest ? "proud" :
     (stats.grade === "S" || stats.grade === "A" || stats.grade === "B") ? "happy" :
@@ -1477,7 +1688,20 @@ function finishRound(){
   if (isNewBest || stats.grade === "S") pinguShowStar(0);
 
   var bestLine = $("bestLine");
-  if (S.kind === "retry") {
+  if (S.kind === "sentence") {
+    if (stats.completion < 1) {
+      bestLine.textContent = "Finished at " + Math.round(stats.completion * 100) +
+        "% in " + formatTime(S.elapsed) + ". Complete it to set a time record.";
+    } else if (isNewBest) {
+      bestLine.innerHTML = '<span class="new-best">New best time \u2014 ' +
+        formatTime(S.elapsed) + " (was " + formatTime(prevSentenceBest) + ")</span>";
+    } else if (prevSentenceBest !== null && S.elapsed > prevSentenceBest) {
+      bestLine.textContent = formatTime(S.elapsed) + " \u2014 your best is " +
+        formatTime(prevSentenceBest) + ". One more run?";
+    } else {
+      bestLine.textContent = "First time record set: " + formatTime(S.elapsed) + ". Beat it next run.";
+    }
+  } else if (S.kind === "retry") {
     bestLine.textContent = stats.words + " of " + totalWords() + " words cleared this time.";
   } else if (isNewBest) {
     bestLine.innerHTML = '<span class="new-best">New best — +' +
@@ -1489,16 +1713,45 @@ function finishRound(){
     bestLine.textContent = "First record set for " + kindLabel + ". Beat it next run.";
   }
 
-  $("rWpm").textContent = String(Math.round(stats.wpm));
-  $("rAcc").textContent = Math.round(stats.acc * 100) + "%";
-  $("rCons").textContent = stats.consistency === null ? "—" : Math.round(stats.consistency * 100) + "%";
-  $("rCombo").textContent = "×" + S.maxCombo;
-  $("formulaLine").textContent =
-    "Grade score " + stats.gradeScore.toFixed(1) + " = WPM " + stats.wpm.toFixed(1) +
-    " × accuracy² " + (stats.acc * stats.acc).toFixed(2) +
-    " × consistency factor " + (stats.consistency === null ? "0.85" : (0.7 + 0.3 * stats.consistency).toFixed(2)) +
-    "  ·  S ≥ 32 · A ≥ 24 · B ≥ 16 · C ≥ 9" +
-    "  ·  Points: 10/letter + combo bonus + 20 perfect + 15 fast";
+  var thText = "S \u2265 " + stats.thresholds[0] + " \u00b7 A \u2265 " + stats.thresholds[1] +
+    " \u00b7 B \u2265 " + stats.thresholds[2] + " \u00b7 C \u2265 " + stats.thresholds[3];
+  if (S.kind === "sentence") {
+    $("rL1").textContent = "Time"; $("rL2").textContent = "Accuracy";
+    $("rL3").textContent = "WPM"; $("rL4").textContent = "Best combo";
+    $("rWpm").textContent = formatTime(S.elapsed);
+    rollNumber($("rAcc"), Math.round(stats.acc * 100), function(v){ return Math.round(v) + "%"; });
+    rollNumber($("rCons"), Math.round(stats.wpm));
+    $("rCombo").textContent = "\u00d7" + S.maxCombo;
+    $("formulaLine").textContent =
+      "Grade score " + stats.gradeScore.toFixed(1) + " = WPM " + stats.wpm.toFixed(1) +
+      " \u00d7 accuracy\u00b2 " + (stats.acc * stats.acc).toFixed(2) +
+      " \u00d7 completion " + Math.round(stats.completion * 100) + "%  \u00b7  " + thText +
+      "  \u00b7  No time limit \u2014 the clock only counts up.";
+  } else if (S.kind === "sprint") {
+    $("rL1").textContent = "Words"; $("rL2").textContent = "Accuracy";
+    $("rL3").textContent = "WPM"; $("rL4").textContent = "Best combo";
+    rollNumber($("rWpm"), stats.words);
+    rollNumber($("rAcc"), Math.round(stats.acc * 100), function(v){ return Math.round(v) + "%"; });
+    rollNumber($("rCons"), Math.round(stats.wpm));
+    $("rCombo").textContent = "\u00d7" + S.maxCombo;
+    $("formulaLine").textContent =
+      stats.words + (stats.words === 1 ? " word" : " words") + " in 10 seconds \u00b7 Grade score " + stats.gradeScore.toFixed(1) +
+      " = WPM " + stats.wpm.toFixed(1) + " \u00d7 accuracy\u00b2 " +
+      (stats.acc * stats.acc).toFixed(2) + "  \u00b7  " + thText;
+  } else {
+    $("rL1").textContent = "WPM"; $("rL2").textContent = "Accuracy";
+    $("rL3").textContent = "Consistency"; $("rL4").textContent = "Best combo";
+    rollNumber($("rWpm"), Math.round(stats.wpm));
+    rollNumber($("rAcc"), Math.round(stats.acc * 100), function(v){ return Math.round(v) + "%"; });
+    $("rCons").textContent = stats.consistency === null ? "\u2014" : Math.round(stats.consistency * 100) + "%";
+    $("rCombo").textContent = "\u00d7" + S.maxCombo;
+    $("formulaLine").textContent =
+      "Grade score " + stats.gradeScore.toFixed(1) + " = WPM " + stats.wpm.toFixed(1) +
+      " \u00d7 accuracy\u00b2 " + (stats.acc * stats.acc).toFixed(2) +
+      " \u00d7 consistency factor " + (stats.consistency === null ? "0.85" : (0.7 + 0.3 * stats.consistency).toFixed(2)) +
+      "  \u00b7  " + thText +
+      "  \u00b7  Points: 10/letter + combo bonus + 20 perfect + 15 fast";
+  }
 
   drawSpeedChart(stats.speeds);
   drawHistory();
@@ -1528,7 +1781,7 @@ function finishRound(){
     var badge = "";
     if (res.perfect && !res.skipped) badge = '<span class="badge">Perfect</span>';
     if (res.skipped) badge = '<span class="badge skipb">Skipped</span>';
-    if (res.ended) badge = '<span class="badge skipb">Ended here</span>';
+    if (res.ended) badge = '<span class="badge skipb">' + (res.completion != null ? Math.round(res.completion * 100) + "%" : "Ended here") + "</span>";
     row.innerHTML = '<span class="w"></span>' + badge +
       '<span class="t">' + (res.skipped ? "—" : res.secs.toFixed(1) + "s") +
       (res.misses ? " · " + res.misses + (res.misses === 1 ? " miss" : " misses") : "") + "</span>";
@@ -1542,13 +1795,14 @@ function finishRound(){
     if ((res.misses > 0 || res.skipped || res.ended) && !seen[res.word]) {
       seen[res.word] = true;
       var found = ALL_WORDS.filter(function(w){ return w.word === res.word; })[0];
-      missed.push(found || { word: res.word, theme: "" });
+      missed.push(found || { word: res.word, theme: res.word.indexOf(" ") > -1 ? "Sentence \u00b7 Retry" : "" });
     }
   });
   S.missedWords = missed;
   var retryBtn = $("retryBtn");
   retryBtn.className = "btn-retry" + (missed.length && S.kind !== "retry" ? " show" : "");
-  retryBtn.textContent = "Retry " + missed.length + " missed " + (missed.length === 1 ? "word" : "words");
+  retryBtn.textContent = S.kind === "sentence" ? "Retry this sentence" :
+    "Retry " + missed.length + " missed " + (missed.length === 1 ? "word" : "words");
 
   els.resultMask.classList.add("open");
   soundResult();
@@ -1566,12 +1820,31 @@ function copyResult(){
   var kindLabel = S.kind === "daily" ? dailyLabel() :
     S.kind === "practice" ? "Practice" :
     S.kind === "retry" ? "Retry missed" :
+    S.kind === "sentence" ? "Sentence" :
+    S.kind === "sprint" ? "10 Seconds Sprint" :
     DIFFS[difficulty].label + " Challenge";
-  var text = "Blind Type — " + kindLabel + "\n" +
-    "Grade " + stats.grade + " · " + S.finalTitle + " · " + S.score + " points\n" +
-    Math.round(stats.wpm) + " WPM · " + Math.round(stats.acc * 100) + "% accuracy · " +
-    stats.words + " words · best combo ×" + S.maxCombo + "\n" +
-    "The keys had no letters. Think you can beat it?";
+  var text;
+  if (S.kind === "sentence") {
+    text = "Blind Type \u2014 " + kindLabel + "\n" +
+      "Grade " + stats.grade + " \u00b7 " + S.finalTitle + " \u00b7 " +
+      Math.round(stats.completion * 100) + "% complete in " + formatTime(S.elapsed) + "\n" +
+      Math.round(stats.wpm) + " WPM \u00b7 " + Math.round(stats.acc * 100) +
+      "% accuracy \u00b7 best combo \u00d7" + S.maxCombo + "\n" +
+      "The keys had no letters. Think you can beat it?";
+  } else if (S.kind === "sprint") {
+    text = "Blind Type \u2014 " + kindLabel + "\n" +
+      "Grade " + stats.grade + " \u00b7 " + S.finalTitle + " \u00b7 " +
+      stats.words + " words in 10 seconds\n" +
+      Math.round(stats.wpm) + " WPM \u00b7 " + Math.round(stats.acc * 100) +
+      "% accuracy \u00b7 best combo \u00d7" + S.maxCombo + "\n" +
+      "The keys had no letters. Think you can beat it?";
+  } else {
+    text = "Blind Type \u2014 " + kindLabel + "\n" +
+      "Grade " + stats.grade + " \u00b7 " + S.finalTitle + " \u00b7 " + S.score + " points\n" +
+      Math.round(stats.wpm) + " WPM \u00b7 " + Math.round(stats.acc * 100) + "% accuracy \u00b7 " +
+      stats.words + " words \u00b7 best combo \u00d7" + S.maxCombo + "\n" +
+      "The keys had no letters. Think you can beat it?";
+  }
   function done(){
     var btn = $("copyBtn");
     btn.textContent = "Copied — go share it";
@@ -1601,8 +1874,8 @@ setInterval(function(){
   if (isTimed()) {
     var left = Math.max(0, timeLeft());
     els.clock.textContent = left.toFixed(1);
-    els.timeFill.style.width = (left / DIFFS[difficulty].time * 100) + "%";
-    var low = left <= 10;
+    els.timeFill.style.width = (left / timeLimit() * 100) + "%";
+    var low = left <= (S.kind === "sprint" ? 3 : 10);
     els.timebar.classList.toggle("low", low);
     els.timeStat.classList.toggle("low", low);
     if (left <= 0 && !S.locked) finishRound();
@@ -1614,8 +1887,10 @@ setInterval(function(){
 /* ================= Controls ================= */
 function setMode(next){
   mode = next;
+  document.body.dataset.mode = mode;
   document.body.classList.toggle("practice", mode === "practice");
-  [["modeChallenge", "challenge"], ["modeDaily", "daily"], ["modePractice", "practice"]].forEach(function(pair){
+  [["modeChallenge", "challenge"], ["modeDaily", "daily"], ["modePractice", "practice"],
+   ["modeSentence", "sentence"], ["modeSprint", "sprint"]].forEach(function(pair){
     $(pair[0]).classList.toggle("on", mode === pair[1]);
     $(pair[0]).setAttribute("aria-selected", mode === pair[1] ? "true" : "false");
   });
@@ -1643,6 +1918,20 @@ function updateSuddenVisibility(){
 $("modeChallenge").addEventListener("click", function(){ setMode("challenge"); });
 $("modeDaily").addEventListener("click", function(){ setMode("daily"); });
 $("modePractice").addEventListener("click", function(){ setMode("practice"); });
+$("modeSentence").addEventListener("click", function(){ setMode("sentence"); });
+$("modeSprint").addEventListener("click", function(){ setMode("sprint"); });
+document.querySelectorAll("[data-slen]").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    sentenceLen = btn.dataset.slen;
+    document.querySelectorAll("[data-slen]").forEach(function(b){
+      var on = b.dataset.slen === sentenceLen;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    ensureAudio();
+    newRound();
+  });
+});
 document.querySelectorAll("[data-diff]").forEach(function(btn){
   btn.addEventListener("click", function(){ setDifficulty(btn.dataset.diff); });
 });
@@ -1674,6 +1963,13 @@ document.addEventListener("keydown", function(e){
   }
   if (e.repeat) return;
   if (e.key === "Backspace") { e.preventDefault(); backspace(); return; }
+  if (e.key === " " && currentIsSentence()) {
+    e.preventDefault();
+    var sp = keyEls[" "];
+    if (sp) { sp.classList.add("pressed"); setTimeout(function(){ sp.classList.remove("pressed"); }, 130); }
+    press(" ");
+    return;
+  }
   if (/^[a-zA-Z]$/.test(e.key)) {
     var letter = e.key.toUpperCase();
     var el = keyEls[letter];
@@ -1685,6 +1981,7 @@ document.addEventListener("touchmove", function(e){
   if (!els.resultMask.classList.contains("open")) e.preventDefault();
 }, { passive: false });
 
+document.body.dataset.mode = mode;
 buildKeyboard();
 newRound();
 </script>
